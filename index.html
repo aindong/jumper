@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2b1a1e">
-<meta name="description" content="Race your neighbours across the tangled wires of Barangay Sala-Salabat before the payment office shuts at five. Last place gets cut off.">
+<meta name="description" content="Race your neighbours across the tangled wires of Barangay Sala-Salabat before the payment office shuts at five. Up to four players online. Last place gets cut off.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Jumper: karera sa kable">
-<meta property="og:description" content="Due date ng kuryente, trapik sa baba. Takbo sa kable! Kung sino ang huli, putol.">
+<meta property="og:description" content="Due date ng kuryente, trapik sa baba. Takbo sa kable, hanggang 4 online! Kung sino ang huli, putol.">
 <meta property="og:url" content="https://aindong.github.io/jumper/">
 <meta property="og:image" content="https://aindong.github.io/jumper/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -20,6 +20,10 @@
 <script defer src="track.js"></script>
 <script defer src="bots.js"></script>
 <script defer src="sim.js"></script>
+<script defer src="sync.js"></script>
+<script defer src="peerjs.min.js"></script>
+<script defer src="net.js"></script>
+<script defer src="room.js"></script>
 <script defer src="gl.js"></script>
 <script defer src="racers.js"></script>
 <script defer src="moves.js"></script>
@@ -48,12 +52,25 @@
   <p class="tag">Karera sa kable. Kung sino ang huli, <b>putol!</b></p>
   <div class="buttons">
     <button type="button" class="big" id="solo">TAKBO!</button>
+    <button type="button" id="rooms">Online, hanggang 4</button>
     <button type="button" id="duo">2 players, isang keyboard</button>
+  </div>
+</main>
+
+<main id="online" class="screen" hidden>
+  <div class="sheet">
+    <h2>Online</h2>
+    <p>Hanggang apat sa isang room. Bots ang pupuno sa kulang.</p>
+    <button type="button" class="big" id="make">Gumawa ng room</button>
+    <form id="enter"><label for="code">May code ka na?</label><input id="code" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button>Pasok</button></form>
+    <p id="wait" role="status"></p>
+    <button type="button" id="away">Balik</button>
   </div>
 </main>
 
 <main id="pick" class="screen" hidden>
   <h2 id="ask">Sino ka?</h2>
+  <div id="room" hidden><p>Room <b id="tag"></b></p><button type="button" id="share">Kopyahin ang link</button><p id="seats" role="status"></p></div>
   <div id="cards"></div>
   <div class="buttons"><button type="button" class="big" id="go">TAKBO!</button><button type="button" id="back">Balik</button></div>
 </main>

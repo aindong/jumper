@@ -301,7 +301,7 @@ const JumperSim = ((R, T, B) => {
     }
     return null;
   }
-  return { STEP, create, step, usable, beside, forecast, hit, spot, use };
+  return { STEP, clocks, create, step, usable, beside, forecast, hit, spot, use };
 })(...(typeof module !== "undefined"
   ? [require("./rules.js"), require("./track.js"), require("./bots.js")]
   : [JumperRules, JumperTrack, JumperBots]));

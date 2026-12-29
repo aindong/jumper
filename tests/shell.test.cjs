@@ -5,13 +5,13 @@ const read = name => readFileSync(join(__dirname, "..", name), "utf8"), code = r
 const cut = (from, to) => { const a = code.indexOf(from), b = code.indexOf(to, a); assert.ok(a > 0 && b > a, "game.js moved: " + from); return code.slice(a, b); };
 
 // Runs only the input part of game.js and hands over what it listens to.
-function page({ mode = "race", two = false, sound = quiet, hidden = false } = {}) {
-  const on = {}, listen = (type, f) => (on[type] ||= []).push(f), controls = [{}, {}];
+function page({ mode = "race", two = false, sound = quiet, hidden = false, stage = "" } = {}) {
+  const screens = [], hud = { screen:name => screens.push(name) }, on = {}, listen = (type, f) => (on[type] ||= []).push(f), controls = [{}, {}];
   const pane = {}, children = [pane], item = { closest:q => q === ".item" ? item : q === ".pane" ? pane : null, blur() {} }, bare = { closest:() => null };
-  new Function("controls", "addEventListener", "$", "document", "S", "H", `let mode = "${mode}", paused = false, two = ${two}, ending = null, innerWidth = 400;` + cut("const solo = {", "function again()"))(
-    controls, listen, () => ({ addEventListener:listen, focus() {}, children }), { addEventListener:listen, hidden }, sound, quiet);
+  new Function("controls", "addEventListener", "$", "document", "S", "H", "room", `let mode = "${mode}", paused = false, two = ${two}, ending = null, innerWidth = 400;` + cut("const solo = {", "function again()"))(
+    controls, listen, () => ({ addEventListener:listen, focus() {}, children }), { addEventListener:listen, hidden }, sound, hud, { stage });
   const send = (type, e) => on[type].forEach(f => f({ type, preventDefault() {}, ...e }));
-  return { controls, on, item, send, key:(code, type = "keydown") => send(type, { code }), finger:(type, pointerId, clientX, clientY, target = bare) => send(type, { pointerId, clientX, clientY, target }) };
+  return { controls, screens, on, item, send, key:(code, type = "keydown") => send(type, { code }), finger:(type, pointerId, clientX, clientY, target = bare) => send(type, { pointerId, clientX, clientY, target }) };
 }
 // A finger moves in small steps, the way a real one does.
 function slide(p, id, from, to) { for (let n = 1; n <= 20; n++) p.finger("pointermove", id, from[0] + (to[0] - from[0]) * n / 20, from[1] + (to[1] - from[1]) * n / 20); }
@@ -60,6 +60,13 @@ test("a touch the phone takes away, or a pause, drops the pull instead of launch
 });
 test("the music stops when the page is hidden, on every screen", () => {
   for (const mode of ["title", "results", "race"]) { const held = [], p = page({ mode, hidden:true, sound:{ hold:v => held.push(v) } }); p.send("visibilitychange", {}); assert.equal(held.at(-1), true, mode); }
+});
+
+test("a race with friends goes on behind the pause card, and looking away only lets go of the wire", () => {
+  const held = [], p = page({ stage:"race", sound:{ hold:v => held.push(v), wake() {} } }), [c] = p.controls;
+  p.key("Space"); p.key("Escape"); assert.ok(!c.hold && c.cancel); p.key("Escape"); assert.deepEqual(p.screens, ["paused", "race"]); assert.deepEqual(held, [], "the music plays on");
+  c.cancel = false; p.key("Space"); p.send("blur", {}); assert.ok(!c.hold && c.cancel); assert.equal(p.screens.length, 2, "no card");
+  const alone = page(); alone.send("blur", {}); assert.deepEqual(alone.screens, ["paused"]);
 });
 
 const pacer = cost => { // cost: how long a frame takes at a given sharpness

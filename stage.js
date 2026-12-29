@@ -23,7 +23,7 @@ const JumperStage = ((R, T, Sim, Scene) => {
     at.fov = damp(at.fov, to.fov, rate, dt);
     return { ...to, ...at, eye:at.eye.slice(), look:at.look.slice() };
   }
-  // focus: a racer key on the pick screen, or nothing on the title. low lifts the people above a bottom sheet.
+  // focus: a racer key on the pick screen, or nothing on the title.
   function lineup(race, focus, t, dt, w, h) {
     const tall = h > w, r = race.racers.find(o => o.key === focus), z = race.racers[0].z;
     if (!r) return glide({ s:S, eye:T.world(S - (tall ? 15.4 : 7.4), sin(t * .3) * 1.1, z + 1.7 + .2 * sin(t * .5)), look:T.world(S, 0, z + (tall ? .55 : 1.25)), fov:tall ? .95 : .82 }, dt);

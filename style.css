@@ -43,6 +43,22 @@ h2 { font: 400 clamp(38px, 7.4vmin, 66px)/1 Shrikhand, serif; color: var(--cream
 .card em { position: absolute; top: 12px; right: 12px; font: 400 24px/1 Shrikhand, serif; color: var(--gold); text-shadow: var(--rim); }
 .card.focus { background: var(--gold); transform: translateY(-9px); }
 .card:disabled { filter: saturate(.35) brightness(.86); cursor: default; }
+button.big:disabled { font: 800 20px/1.1 Barlow, sans-serif; background: var(--cream); opacity: .92; cursor: default; box-shadow: none; animation: none; }
+/* Which room this is and who is in it. It takes the place of the question, which stays for screen readers. */
+.online #ask { position: absolute; clip-path: inset(50%); }
+#room { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin-bottom: auto; padding: 8px 12px 9px 18px; background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); }
+#room b { font: 400 33px/1 Shrikhand, serif; letter-spacing: .06em; color: var(--red); vertical-align: -.1em; }
+#room button { font-size: 17px; padding: 9px 14px 10px; background: var(--gold); box-shadow: 0 3px 0 var(--ink); }
+#online { justify-content: center; }
+#online .sheet { width: min(100%, 430px); text-align: center; text-wrap: balance; }
+#online #make { width: 100%; padding-inline: 10px; font-size: min(30px, 7vw); }
+#enter { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; width: 100%; padding-top: 14px; border-top: 2px dashed #b9a58c; }
+#enter label { grid-column: 1 / 3; }
+#code { min-width: 0; font: 400 28px/1 Shrikhand, serif; letter-spacing: .12em; text-align: center; text-transform: uppercase; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 8px 10px 11px; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+#code::placeholder { color: #b9a58c; }
+#code:focus-visible { outline: 4px solid #36e0ff; outline-offset: 2px; }
+#wait { line-height: 1.25; } #wait:empty { display: none; }
+.online #restart { display: none; }
 
 #panes { position: fixed; inset: 0; z-index: 2; }
 body:not([data-screen=race]):not([data-screen=paused]) #panes { visibility: hidden; }
@@ -164,7 +180,7 @@ body:is([data-screen=race], [data-screen=broken]) #mute, body:not([data-screen=r
 #table li.cut span { color: var(--red); font-weight: 800; }
 #table i { font: 400 24px/1 Shrikhand, serif; }
 #table img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
-#table b { font-weight: 800; }
+#table b { font-weight: 800; } #table small { font-size: .8em; }
 #table em { font-style: normal; text-align: right; font-weight: 800; }
 #table span, #table em { font-variant-numeric: tabular-nums; }
 #moral { text-align: center; max-width: 25em; line-height: 1.25; text-wrap: balance; }
@@ -184,14 +200,16 @@ body:is([data-screen=race], [data-screen=broken]) #mute, body:not([data-screen=r
   @media (max-height: 800px) { .pull { left: 98px; bottom: 126px; } } /* beside the item button, clear of the runner */
   #pick { padding-inline: 12px; } #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .card { grid-template-columns: 56px 1fr; grid-template-rows: auto 1fr; justify-items: start; text-align: left; column-gap: 8px; padding: 6px 7px; align-items: center; }
-  .card img { grid-row: 1 / 3; aspect-ratio: 1; } .card b { font-size: 19px; align-self: end; } .card span { align-self: start; min-height: 0; }
-  .card.focus { transform: none; }
-  .sheet { padding: 16px 20px 20px; gap: 11px; } .sheet .buttons { gap: 10px; } .sheet button { font-size: 17px; padding: 13px 14px; } .sheet button.big { font-size: 27px; padding: 11px 22px 14px; }
+  .card img, .card em { grid-area: 1 / 1 / 3 / 2; } .card img { aspect-ratio: 1; } .card b { grid-area: 1 / 2; font-size: 19px; align-self: end; } .card span { grid-area: 2 / 2; align-self: start; min-height: 0; }
+  .card.focus { transform: none; } .card em { position: static; place-self: end center; font-size: 18px; }
+  #room { align-self: stretch; margin-top: -12px; padding: 7px 58px 8px 12px; } /* the sound button sits at its end */
+  .sheet { padding: 16px 20px 20px; gap: 11px; } .sheet .buttons { gap: 10px; } .sheet button { font-size: 17px; padding: 13px 14px; } .sheet button.big { font-size: 27px; padding: 11px 22px 14px; } .sheet button.big:disabled { font-size: 18px; }
   #duo { display: none; }
   #results { align-items: center; justify-content: flex-end; padding-right: 20px; }
   #bill { right: 50%; margin-right: -146px; bottom: 60px; }
   .logo { font-size: 20vw; } #title .logo { margin-top: 62px; }
-  @media (max-width: 340px) { #speaker { gap: 7px; padding-right: 8px; font-size: 15px; } #speaker i { width: 34px; height: 34px; } .sheet { padding-inline: 10px; } #table li { gap: 6px; padding-inline: 8px; } .card { grid-template-columns: 40px 1fr; } .card b { font-size: 17px; } }
+  @media (max-width: 340px) { #speaker { gap: 7px; padding-right: 8px; font-size: 15px; } #speaker i { width: 34px; height: 34px; } .sheet { padding-inline: 10px; } #table li { gap: 6px; padding-inline: 8px; } .card { grid-template-columns: 40px 1fr; } .card b { font-size: 17px; } .card em { font-size: 12.5px; }
+    #room > p:first-child { font-size: 0; } #room b { font-size: 28px; } #table small { display: none; } }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .who { width: 74px; } .photo { height: 80px; border-width: 4px; } .place { left: 104px; font-size: 56px; }
@@ -199,6 +217,8 @@ body:is([data-screen=race], [data-screen=broken]) #mute, body:not([data-screen=r
   .card img { aspect-ratio: 1.7; } .card span { display: none; } #pick { gap: 9px; } #results { padding-right: 76px; }
   .sheet { padding: 12px 20px 16px; gap: 8px; } #table li { padding-block: 0; } #table img { height: 32px; } .sheet h2 { font-size: 32px; } #moral { font-size: 15px; line-height: 1.1; }
   button.big { font-size: 27px; padding: 9px 26px 12px; } #title .big { font-size: 34px; padding: 9px 34px 13px; }
+  #room { margin-top: -12px; padding-block: 2px 3px; } #room b { font-size: 25px; } #room button { padding-block: 6px 7px; }
+  #online .sheet { width: min(100%, 620px); grid-template-columns: 1fr 1fr; } #online .sheet > :not(#make, #enter) { grid-column: 1 / 3; } #online h2 + p { display: none; } #online #make { font-size: 24px; align-self: end; } #enter { padding: 0; border: 0; } #code { padding-block: 4px 7px; }
   @media (max-height: 320px) { .sheet { zoom: .85; } .card img { aspect-ratio: 2.3; } }
 }
 @media (prefers-reduced-motion: reduce) { .flash.go, #title .big, .item.ready .slot, .cloth { animation: none; } }

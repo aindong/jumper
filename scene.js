@@ -52,9 +52,10 @@ const JumperScene = ((Mesh, R, T, Sim, GL, Racers, Moves, Props, Street, Wires, 
     g.clearRect(0, 0, 2048, 1536); g.drawImage(soft, 0, 0);
     G.atlas(atlas.image);
 
-    let looks = [], cams = [], fliers = [], winds = [], race = null, shake = 0, seconds = 0, gate = 0;
-    function start(next) {
-      race = next; fx.clear(); wires.clear(); fliers = []; shake = gate = 0;
+    let looks = [], cams = [], fliers = [], winds = [], race = null, ours = [], shake = 0, seconds = 0, gate = 0;
+    // players: who watches on this screen.
+    function start(next, players = []) {
+      race = next; ours = players; fx.clear(); wires.clear(); fliers = []; shake = gate = 0;
       looks = race.racers.map(r => ({ ...Moves.look(r.key), bend:.1, afro:0, pot:0 }));
       cams = race.racers.map(() => ({ x:0, z:level(0) + 3, look:level(0), back:7, fov:0, roll:0, kick:0, dark:next.dark ? 1 : 0 }));
       winds = Array.from({ length:26 }, () => ({ s:Math.random() * 60, x:(Math.random() - .5) * 13, z:Math.random() * 6 - 1.6 }));
@@ -68,13 +69,13 @@ const JumperScene = ((Mesh, R, T, Sim, GL, Racers, Moves, Props, Street, Wires, 
         if (e.type === "launch") { k.pull += 3 + 9 * e.charge; wires.ring(r.aim, r.s, .5 + .7 * e.charge); fx.dust(feet, 4 + floor(e.charge * 6)); }
         if (e.type === "perfect") { k.spinTo += PI * 2; fx.ring(feet, [1, .72, .15], .25, 6, .3); fx.stars(c, 9); cam.kick = 1; if (e.chain >= 5) { fx.confetti(c, 90, 9, 6); shake = .3; } }
         if (e.type === "land") { k.pull -= min(13, 2 + e.speed * 1.05); wires.ring(r.wire, r.s, .12 + e.speed * .06); if (e.speed > 3) fx.dust(feet, 5); }
-        if (e.type === "land" && e.slam) { fx.ring(feet, [1, .5, .15], .3, 9, .36); fx.stars(feet, 6, [1, .6, .2]); shake = max(shake, r.human ? .35 : .1); }
+        if (e.type === "land" && e.slam) { fx.ring(feet, [1, .5, .15], .3, 9, .36); fx.stars(feet, 6, [1, .6, .2]); shake = max(shake, ours.includes(e.i) ? .35 : .1); }
         if (e.type === "vault") { k.vaulting = true; k.pull += 5; }
         if (e.type === "hop") { k.pull += 2.5; wires.ring(r.aim, r.s, .25); }
-        if (e.type === "flung") { k.pull += 6; k.spinTo -= PI * 2; fx.stars(c, 10, [1, .5, .3], 6); if (r.human) shake = .5; }
-        if (e.type === "roof") { k.pull -= 16; fx.dust([c[0], c[1], 2.5], 10); fx.stars([c[0], c[1], 2.7], 6); if (r.human) shake = .3; }
-        if (e.type === "zap") { fx.zap(c, 26, 1.4); if (r.human) shake = .45; }
-        if (e.type === "stun" || e.type === "clang") { fx.stars(c, 8, e.type === "clang" ? [.85, .9, 1] : undefined); fx.ring(c, [1, 1, 1], .2, 5, .22); if (r.human) shake = .3; k.pull -= 8; }
+        if (e.type === "flung") { k.pull += 6; k.spinTo -= PI * 2; fx.stars(c, 10, [1, .5, .3], 6); if (ours.includes(e.i)) shake = .5; }
+        if (e.type === "roof") { k.pull -= 16; fx.dust([c[0], c[1], 2.5], 10); fx.stars([c[0], c[1], 2.7], 6); if (ours.includes(e.i)) shake = .3; }
+        if (e.type === "zap") { fx.zap(c, 26, 1.4); if (ours.includes(e.i)) shake = .45; }
+        if (e.type === "stun" || e.type === "clang") { fx.stars(c, 8, e.type === "clang" ? [.85, .9, 1] : undefined); fx.ring(c, [1, 1, 1], .2, 5, .22); if (ours.includes(e.i)) shake = .3; k.pull -= 8; }
         if (e.type === "coin") { const o = T.coins[e.coin], w = T.wire(o.k, o.slot), [x, y] = T.world((o.k + o.t) * SPAN, T.across(w, o.t)), z = T.height(w, min(o.t, w.end)) + o.up;
           fx.stars([x, y, z], 3, [1, .85, .2], 2.4); if (e.cut >= 0) fliers.push({ at:[x, y, z], to:e.cut, age:0 }); }
         if (e.type === "box") fx.confetti([c[0], c[1], c[2] + .7], 14, 4, 3, .6);
@@ -119,7 +120,7 @@ const JumperScene = ((Mesh, R, T, Sim, GL, Racers, Moves, Props, Street, Wires, 
       if (k.afro > .02) items.push({ mesh:things.afro, m:at(p.head, 0, 0, .06, k.afro * big * (1 + .04 * sin(seconds * 9))) });
       if (k.pot > .02) items.push({ mesh:things.kaldero, m:at(p.head, 0, -.02, r.key === "rider" ? .47 : .42, k.pot * big, -.12) });
       if (r.sing > 0) items.push({ mesh:things.mic, m:at(p.hand, 0, .02, 0, 1.25, 2.5) });
-      if (r.blind > 0 && !r.human) for (const a of [0, PI]) items.push({ mesh:things.tarp, m:at(p.head, 0, .36 * cos(a), .2, 1.35, 0, a) }); // rivals wear the poster you would see
+      if (r.blind > 0 && !ours.includes(i)) for (const a of [0, PI]) items.push({ mesh:things.tarp, m:at(p.head, 0, .36 * cos(a), .2, 1.35, 0, a) }); // rivals wear the poster you would see
       if (r.mode === "fly") items.push({ mesh:things.walis, m:at(p.hips, 0, .12, -.16, 1.2, .42) });
       if (r.kape > R.time.kape - .5) items.push({ mesh:things.kape, m:at(p.hand, 0, .1, 0, 1.2) });
     }
