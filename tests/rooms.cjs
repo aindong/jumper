@@ -1,5 +1,6 @@
 // Four browsers in one room. node tests/rooms.cjs [chromium|webkit] [live]
 // By default the meeting point is a stand-in inside the browser with a slow, uneven line. "live" uses the real one and real connections.
+// Live is for Chromium: Playwright's WebKit can't look up names for a connection, so two of them never meet. Safari can.
 // SITE=https://… plays that page instead of this folder.
 const assert = require("node:assert/strict"), http = require("node:http"), fs = require("node:fs"), path = require("node:path"), playwright = require("playwright");
 const root = path.resolve(__dirname, ".."), engine = process.argv[2] || "chromium", live = process.argv.includes("live"), only = process.env.ONLY;
@@ -88,6 +89,8 @@ async function comings(browser, home) {
     await host.evaluate(() => { window.asleep = false; }); await Promise.all([a, b].map(p => p.see("pick"))); await host.until(() => document.querySelector("#seats").textContent.startsWith("3 tao")); assert.equal(await a.evaluate(() => Jumper.room.key), free[0]); }
   await host.press("#go"); await Promise.all([host, a, b].map(p => p.see("race"))); await host.until(() => Jumper.race.time > .3);
   assert.deepEqual((await state(a)).racers.map(r => r.human), [true, true, true, false]);
+  // Everyone sees their own face in the frame at the top, not only the host.
+  for (const p of [host, a, b]) assert.ok(await p.evaluate(() => new Promise(done => { const { scene } = Jumper, { draw } = scene; scene.draw = (...all) => { scene.draw = draw; draw(...all); done(all[0].length === 1 && all[0][0].id?.w > 20); }; })), "a face in the frame");
   // Buttons answer at once on a guest's own screen, and reach the host.
   const me = await a.evaluate(() => Jumper.race.racers.findIndex(r => r.key === Jumper.room.key)), x = (await state(a)).racers[me].x; await a.evaluate(i => { window.began = 0; const { controls:[c], race } = Jumper; c.hop = race.racers[i].lane > 2 ? -1 : 1; const t = performance.now(), look = () => { if (race.racers[i].mode === "hop") window.began = performance.now() - t; else requestAnimationFrame(look); }; look(); }, me);
   await a.until(() => window.began); assert.ok(await a.evaluate(() => window.began) < 60, "a hop starts at once"); await host.until(([i, x]) => Math.abs(Jumper.race.racers[i].x - x) > 1, [me, x]);

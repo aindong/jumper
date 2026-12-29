@@ -292,7 +292,7 @@
     else if (race.over && !ending.told) { ending.told = true; H.results(race, players, !!room.stage); if (mode === "results") buttons(); }
     const special = ending && finale(dt);
     if (special) scene.draw([{ i:ending.i, x:0, y:0, w, h }], clock, dt, beat, party, special);
-    else scene.draw(players.map(i => ({ i, x:two ? i * w / 2 : 0, y:0, w:two ? w / 2 : w, h, id:photos[i] })), clock, dt, beat, party);
+    else scene.draw(players.map((i, n) => ({ i, x:two ? n * w / 2 : 0, y:0, w:two ? w / 2 : w, h, id:photos[n] })), clock, dt, beat, party);
   }
   // Slow machine: draw fewer pixels before dropping frames, and stay under a level that was too much.
   // If even the fewest don't reach 60 (a battery saver holds the screen at 30), keep the sharpest that ran as well.

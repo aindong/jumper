@@ -105,7 +105,7 @@ ffmpeg -i line.mp3 -ac 1 -ar 32000 -b:a 56k -af "highpass=f=420:p=2,highpass=f=3
 ## Not built yet
 
 - A second street. The rich village, where the wires are buried and the race goes underground, is only an idea. The sheet of street signs is almost full, so a new street needs a bigger one.
-- Tests on real phones. It has only run in phone-sized windows on a computer, and online between browsers on one computer, so [tell me](https://github.com/aindong/jumper/issues) what breaks on yours.
+- Tests on real phones. It has only run in phone-sized windows and in Safari on a simulated iPhone, and online only within one computer, so [tell me](https://github.com/aindong/jumper/issues) what breaks on yours.
 
 ## Licence
 
