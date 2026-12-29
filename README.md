@@ -33,7 +33,7 @@ Up to four people can race, each on their own phone or computer. There is no acc
 2. The host sends the link, or reads out the four-letter code. Friends open the link, or type the code on the same Online screen.
 3. Everyone picks a racer and the host presses **TAKBO!** Bots fill the empty places.
 
-The host's browser runs the race and the others connect straight to it. If a friend leaves, a bot takes over their racer. If the host leaves, the room closes, and anyone still running finishes against bots. A host can switch to another app to send the link: friends who are already in find the room again when the host comes back. An online race never pauses.
+The host's browser runs the race and the others connect straight to it. If a friend leaves, a bot takes over their racer. If the host leaves, the room closes, and anyone still running finishes against bots. A host can switch to another app to send the link: friends who are already in find the room again when the host comes back. Your screen stays on while you are in a room. An online race never pauses.
 
 Four things to know:
 

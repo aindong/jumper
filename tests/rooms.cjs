@@ -32,6 +32,8 @@ async function open(browser, url, { size = [560, 420], touch = false } = {}) {
   await p.addInitScript(() => { const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, "destination").get, quiet = new WeakMap(); Object.defineProperty(BaseAudioContext.prototype, "destination", { get() { if (!quiet.has(this)) { const g = this.createGain(); g.gain.value = 0; g.connect(real.call(this)); quiet.set(this, g); } return quiet.get(this); } }); });
   if (!live) await p.addInitScript(standin);
   await p.addInitScript(() => { Object.defineProperty(navigator, "clipboard", { value:{ writeText:async text => { window.copied = text; } } }); });
+  // As strict as Safari: the first time, only at a tap.
+  await p.addInitScript(() => { let known = false; window.lit = 0; Object.defineProperty(navigator, "wakeLock", { value:{ async request() { if (!(known ||= ["click", "submit"].includes(window.event?.type))) throw new DOMException("", "NotAllowedError"); let on = true; lit++; const l = { async release() { if (on) { on = false; lit--; l.onrelease?.(); } } }; return l; } } }); });
   await p.goto(url); await p.waitForFunction(() => window.Jumper);
   p.press = q => p.click(q, { force:true }); p.see = name => p.waitForFunction(n => document.body.dataset.screen === n, name); p.text = q => p.textContent(q);
   p.until = (f, arg) => p.waitForFunction(f, arg);
@@ -48,7 +50,7 @@ const hide = (p, on) => p.evaluate(on => { Object.defineProperty(document, "hidd
 
 async function room(browser, home, guests) {
   const host = await open(browser, home);
-  await host.press("#rooms"); await host.see("online"); await host.press("#make"); await host.see("pick");
+  await host.press("#rooms"); await host.see("online"); await host.press("#make"); await host.see("pick"); assert.equal(await host.evaluate(() => lit), 1, "the host's screen stays on before the next tap");
   const code = await host.text("#tag"); assert.match(code, /^[B-Z]{4}$/); assert.match(await host.text("#seats"), /Ikaw pa lang/);
   await host.press("#share"); await host.until(() => /Nakopya/.test(document.querySelector("#share").textContent)); const link = await host.evaluate(() => copied); assert.equal(link, home + "#" + code);
   const far = await Promise.all(Array.from({ length:guests }, (_, i) => open(browser, i ? link : home)));
@@ -82,6 +84,8 @@ async function whole(browser, home) {
 // People come, change their mind, go away, and the host pulls the plug.
 async function comings(browser, home) {
   const { host, far:[a, b], link } = await room(browser, home, 2);
+  // Nobody's phone locks itself while they wait for the others. Whoever came by the link hasn't tapped anything yet.
+  assert.deepEqual(await Promise.all([host, a, b].map(p => p.evaluate(() => lit))), [1, 1, 0]); await b.press(".card.focus"); await b.until(() => lit === 1);
   const free = await a.evaluate(() => [...document.querySelectorAll(".card")].filter(c => !c.disabled && !c.classList.contains("focus")).map(c => c.dataset.key)); assert.equal(free.length, 1);
   await a.press(`.card.${free[0]}`); await host.until(k => document.querySelector(`.card.${k}`).disabled, free[0]); await b.until(k => document.querySelector(`.card.${k}`).disabled, free[0]); assert.equal(await a.text(`.card.${free[0]} em`), "IKAW"); assert.match(await host.text(`.card.${free[0]} em`), /^P[23]$/);
   // The host sends the link in another app and the phone puts the page to sleep. Everyone finds the room again, as they were.
@@ -97,12 +101,12 @@ async function comings(browser, home) {
   // Escape opens the card but stops nobody. Someone late waits for the next race.
   const t = (await state(host)).time; await host.keyboard.press("Escape"); await host.see("paused"); assert.ok(!await host.isVisible("#restart")); await host.until(t => Jumper.race.time > t + .4, t); await host.press("#resume"); await host.see("race");
   // The host looks at another tab. No frames are drawn there, but the race goes on for everyone.
-  await hide(host, true); const [h, g] = (await Promise.all([host, a].map(state))).map(s => s.time); await Promise.all([[host, h], [a, g]].map(([p, t]) => p.until(t => Jumper.race.time > t + 1, t))); await hide(host, false);
+  await hide(host, true); const [h, g] = (await Promise.all([host, a].map(state))).map(s => s.time); await Promise.all([[host, h], [a, g]].map(([p, t]) => p.until(t => Jumper.race.time > t + 1, t))); assert.equal(await host.evaluate(() => lit), 0); await hide(host, false); await host.until(() => lit === 1);
   const late = await open(browser, link); await late.see("pick"); assert.match(await late.text("#go"), /susunod/);
   // A guest closes the tab: a neighbour takes the place. The host leaves: the guest who is left races on alone.
   await b.close(); await host.until(() => Jumper.race.racers.filter(r => r.human).length === 2); await a.until(() => Jumper.race.racers.filter(r => r.human).length === 2);
   await host.press("#pause"); await host.press("#quit"); await host.see("title"); await a.until(() => Jumper.race.racers.filter(r => r.human).length === 1 && !Jumper.room.stage); const s = (await state(a)).time; await a.until(t => Jumper.race.time > t + .5, s); await late.see("online"); assert.match(await late.text("#wait"), /Sarado/);
-  assert.equal(await host.evaluate(() => location.hash), "");
+  assert.equal(await host.evaluate(() => location.hash), ""); await host.until(() => lit === 0);
   // A wrong code says so and keeps looking until the player gives up.
   await late.fill("#code", "BBBB"); await late.keyboard.press("Enter"); await late.until(() => /Walang tao/.test(document.querySelector("#wait").textContent)); await late.press("#away"); await late.see("title");
   await Promise.all([host, a, late].map(p => p.close()));

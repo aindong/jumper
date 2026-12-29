@@ -67,11 +67,11 @@
     old:"Hindi kaya ng browser na ito ang online.", full:"Puno na ang room.", version:"Magkaiba ang bersyon ng laro. I-refresh ang page.", gone:"Sarado na ang room. Umalis ang host o naputol ang koneksyon." };
   const tag = code => { try { history.replaceState(null, "", location.href.split("#")[0] + (code && "#" + code)); } catch { /* opened from a folder */ } };
   function online(text = "") { street(); mode = "online"; room.leave(); tag(""); H.room("", ""); H.screen("online"); $("#wait").textContent = text; }
-  function knock(code, key = keep.get("racer"), why = "") { online(`${why}Hinahanap ang room ${code}…`); tag(code); room.enter(code, key); }
+  function knock(code, key = keep.get("racer"), why = "") { online(`${why}Hinahanap ang room ${code}…`); tag(code); room.enter(code, key); light(); }
   function lobby() { street(); two = false; mode = "pick"; H.screen("pick"); gather(); }
   let crowd = 1;
   function gather() {
-    if (room.size > crowd) S.play.item(); crowd = room.size;
+    light(); if (room.size > crowd) S.play.item(); crowd = room.size;
     if (room.stage === "lobby" && mode !== "pick") return lobby();
     if (mode === "pick") { focus = room.key; ask(); } else if (mode === "results") buttons();
   }
@@ -82,6 +82,13 @@
       tag(""); H.room("", ""); if (racing) H.note(players[0], "Nawala ang host. Bots na ang kalaban!");
       if (mode === "race") return; if (why === "lost") knock(code, focus, "Naputol ang koneksyon. "); else if (mode === "results") buttons(); else online(reasons[why]);
     } });
+  // A phone that nobody touches locks itself, and is gone for the others. Not while in a room. Safari only allows this at a tap, so a host asks before the room is open.
+  let lit = null;
+  async function light() {
+    if ((room.host || room.code) && !document.hidden) lit ||= navigator.wakeLock?.request("screen").then(l => { l.onrelease = () => { lit = null; }; return l; }, () => { lit = null; });
+    else (await lit)?.release();
+  }
+  for (const type of ["click", "visibilitychange"]) document.addEventListener(type, light);
   // After an online race the host says what is next, once everyone is in.
   function buttons() {
     const guest = room.stage && !room.host, busy = !!room.stage && !race.over;
