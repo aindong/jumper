@@ -65,17 +65,26 @@ async function fits(browser, sizes, touch) {
         return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || n.matches("button:not(:disabled)") && !(hit && n.contains(hit));
       }).map(n => (n.id || n.className || n.tagName) + JSON.stringify(n.getBoundingClientRect())).concat(document.documentElement.scrollWidth > innerWidth + 1 ? ["scrolls sideways"] : []));
       if (name === "race") bad.push(...await clashes(p));
-      else bad.push(...await p.evaluate(() => [...document.querySelectorAll("#results .sheet *, .card *")].filter(n => n.checkVisibility()).filter(n => { const s = n.closest(".sheet, .card").getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(n);
+      else bad.push(...await p.evaluate(() => { // words that sit on other words, or under the sound button
+        const shown = q => [...document.querySelectorAll(q)].filter(n => n.checkVisibility() && n.textContent), words = n => { const range = document.createRange(); range.selectNodeContents(n); return range.getBoundingClientRect(); };
+        const pairs = [...shown(".card em").flatMap(n => [...n.parentNode.querySelectorAll("b, span")].filter(o => o.checkVisibility()).map(o => [words(n), words(o), "tag on " + o.textContent])), ...shown(".screen:not([hidden]) :is(h2:not(.online #ask), #tag, #share, #seats)").map(n => [document.querySelector("#mute").getBoundingClientRect(), words(n), "sound button on " + n.textContent])];
+        return pairs.filter(([a, b]) => a.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(o => o[2]); }));
+      if (name !== "race") bad.push(...await p.evaluate(() => [...document.querySelectorAll("#results .sheet *, #online .sheet *, .card *")].filter(n => n.checkVisibility()).filter(n => { const s = n.closest(".sheet, .card").getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(n);
         return [n, range].some(o => { const r = o.getBoundingClientRect(); return r.width && (r.left < s.left + 5 || r.right > s.right - 5); }); }).map(n => "off the card: " + (n.textContent || n.tagName))));
       assert.deepEqual(bad, [], `${name} at ${width}x${height}`);
     }
   }
   await p.rest("#title .logo"); await check("title"); // the logo drops in first
+  // The online screens with the longest words they can hold. That takes no network.
+  await p.press("#rooms"); await check("online"); await p.evaluate(() => { document.querySelector("#wait").textContent = "Hindi sumasagot ang room. Baka hinaharang ng Wi-Fi o data. Sinusubukan ulit…"; }); await check("online, waiting"); await p.press("#away");
   await p.press("#solo"); await check("pick");
+  await p.evaluate(() => { JumperHud.room("WMWQ", "Ikaw pa lang. Ipadala ang link!"); JumperHud.mark("nanay", { 1:"rider" }, "IKAW"); }); await check("room");
+  await p.evaluate(() => { document.querySelector("#go").textContent = "Tumatakbo pa sila. Kasama ka sa susunod"; document.querySelector("#go").disabled = true; }); await check("room, late"); await p.press("#back"); await p.press("#solo");
   await p.press("#go"); await p.now(); await p.evaluate(() => { Object.assign(Jumper.race.racers[0], { item:"tsinelas", coins:52 }); }); await p.waitForSelector(".item.ready"); await p.rest(".item"); await check("race");
   await p.keyboard.press("Escape"); await check("pause"); await p.press("#resume");
   await p.now(); await p.put([[1, 29, 3, .2], [2, 28, 1, .8], [3, 24, 2, .3], [0, 29, 2, .6]]);
   await screen(p, "results"); await p.rest("#results .sheet"); await check("results");
+  await p.evaluate(() => { document.body.classList.add("online"); JumperHud.results(Jumper.race, [0], true); Object.assign(document.querySelector("#again"), { textContent:"Hinihintay ang host…", disabled:true }); document.querySelector("#change").textContent = "Umalis"; }); await check("online results");
   await p.done();
 }
 

@@ -19,11 +19,25 @@
   const controls = [{}, {}], full = () => ({ w:innerWidth, h:innerHeight });
 
   // Menus
-  function home() { mode = "title"; race = Stage.lobby(scene); Stage.cut(); ending = null; document.body.classList.remove("night", "finale"); H.screen("title"); S.lights(true); S.mood(0, tempo = 124); party = .55; }
-  function choose(n) { S.wake(); S.play.click(); if (mode !== "title") { race = Stage.lobby(scene); Stage.cut(); S.lights(true); S.mood(0, tempo = 124); } two = n > 1; picks = []; mode = "pick"; focus = keep.get("racer") in R.racers ? keep.get("racer") : "nanay"; H.screen("pick"); ask(); }
-  function ask() { $("#ask").textContent = two ? `Player ${picks.length + 1}, sino ka?` : "Sino ka?"; H.mark(focus, picks); $("#go").textContent = two && !picks.length ? "ITO AKO!" : "TAKBO!"; }
-  function aim(key) { if (picks.includes(key)) return; if (focus === key && !touch) return take(); focus = key; S.wake(); S.play.click(); ask(); }
+  function home() { mode = "title"; room.leave(); tag(""); H.room("", ""); race = Stage.lobby(scene); Stage.cut(); ending = null; document.body.classList.remove("night", "finale"); H.screen("title"); S.lights(true); S.mood(0, tempo = 124); party = .55; }
+  // Back to the four waiting on the wires, from wherever we were.
+  function street() { ending = null; paused = false; document.body.classList.remove("night", "finale"); if (mode === "race" || mode === "results") { race = Stage.lobby(scene); Stage.cut(); S.lights(true); S.mood(0, tempo = 124); } }
+  function choose(n) { S.wake(); S.play.click(); street(); two = n > 1; picks = []; mode = "pick"; focus = keep.get("racer") in R.racers ? keep.get("racer") : "nanay"; H.screen("pick"); ask(); }
+  const taken = () => room.stage ? room.others() : picks, open = () => Stage.keys.filter(k => !Object.values(taken()).includes(k));
+  function ask() {
+    const guest = room.stage && !room.host, n = room.size;
+    $("#ask").textContent = two ? `Player ${picks.length + 1}, sino ka?` : "Sino ka?"; H.mark(focus, taken(), room.stage ? "IKAW" : "");
+    $("#go").textContent = guest ? room.stage === "race" ? "Tumatakbo pa sila. Kasama ka sa susunod" : "Hinihintay ang host…" : two && !picks.length ? "ITO AKO!" : "TAKBO!";
+    $("#go").disabled = !!guest; $("#back").textContent = room.stage ? "Umalis" : "Balik";
+    H.room(room.stage && room.code, n < 2 ? "Ikaw pa lang. Ipadala ang link!" : n + " tao" + (n < 4 ? `, ${4 - n} bot` : ""));
+  }
+  function aim(key) {
+    if (!open().includes(key)) return;
+    if (focus === key) { if (!touch && !room.stage) take(); return ask(); }
+    focus = key; S.wake(); S.play.click(); if (room.stage) room.pick(key); ask();
+  }
   function take() {
+    if (room.stage) { if (room.host) { S.wake(); room.go(R.rivals(2)); } return; }
     if (picks.includes(focus)) return;
     picks.push(focus);
     if (two && picks.length < 2) { S.play.item(); focus = Stage.keys.find(k => !picks.includes(k)); return ask(); }
@@ -31,13 +45,15 @@
     begin();
   }
   const shuffle = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
-  function begin(dark = false) {
+  // plan: who races, when a room has decided that already.
+  function begin(dark = false, plan = null) {
     S.wake();
     const skills = shuffle(R.rivals(two ? 2 : level)), rest = shuffle(Stage.keys.filter(k => !picks.includes(k)));
-    race = Sim.create({ seed:Math.floor(Math.random() * 2 ** 31), entries:[...picks.map(key => ({ key, human:true })), ...rest.map((key, i) => ({ key, human:false, skill:skills[i] }))] });
-    $("#pause").hidden = false; race.dark = dark; players = picks.map((_, i) => i); mode = "race"; ending = null; debt = slow = 0; seen = {};
+    plan ||= { seed:Math.floor(Math.random() * 2 ** 31), entries:[...picks.map(key => ({ key, human:true })), ...rest.map((key, i) => ({ key, human:false, skill:skills[i] }))] };
+    race = Sim.create(plan); paused = false;
+    $("#pause").hidden = false; race.dark = dark; players = plan.me ? [plan.me] : picks.map((_, i) => i); mode = "race"; ending = null; debt = slow = 0; seen = {};
     controls[0] = {}; controls[1] = {}; fingers.clear();
-    scene.start(race); Stage.cut();
+    scene.start(race, players); Stage.cut();
     H.build(race, players, two ? ["S", "↓"] : ["↓"]); document.body.classList.remove("night", "finale"); H.screen("race"); measure();
     S.lights(true); S.mood(.3, tempo = 138); S.play.cheer(); party = .8;
     $("#bill").classList.add("on"); setTimeout(() => $("#bill").classList.remove("on"), 2900);
@@ -45,6 +61,40 @@
   }
   function measure() { photos = [...document.querySelectorAll(".photo")].map(n => { const b = n.getBoundingClientRect(), e = parseFloat(getComputedStyle(n).borderLeftWidth); return { x:b.left + e, y:b.top + e, w:b.width - 2 * e, h:b.height - 2 * e }; }); }
   addEventListener("resize", measure);
+
+  // Online. The room says who plays, and its host's browser runs the race.
+  const reasons = { absent:"Walang tao sa room na ito. Tama ba ang code? Sinusubukan ulit…", silent:"Hindi sumasagot ang room. Baka hinaharang ng Wi-Fi o data. Sinusubukan ulit…", offline:"Hindi maabot ang tagpuan ng mga room. May internet ba?",
+    old:"Hindi kaya ng browser na ito ang online.", full:"Puno na ang room.", version:"Magkaiba ang bersyon ng laro. I-refresh ang page.", gone:"Sarado na ang room. Umalis ang host o naputol ang koneksyon." };
+  const tag = code => { try { history.replaceState(null, "", location.href.split("#")[0] + (code && "#" + code)); } catch { /* opened from a folder */ } };
+  function online(text = "") { street(); mode = "online"; room.leave(); tag(""); H.room("", ""); H.screen("online"); $("#wait").textContent = text; }
+  function knock(code, key = keep.get("racer"), why = "") { online(`${why}Hinahanap ang room ${code}…`); tag(code); room.enter(code, key); }
+  function lobby() { street(); two = false; mode = "pick"; H.screen("pick"); gather(); }
+  let crowd = 1;
+  function gather() {
+    if (room.size > crowd) S.play.item(); crowd = room.size;
+    if (room.stage === "lobby" && mode !== "pick") return lobby();
+    if (mode === "pick") { focus = room.key; ask(); } else if (mode === "results") buttons();
+  }
+  const room = JumperRoom.create({ enter:lobby, change:gather, wait:why => { $("#wait").textContent = reasons[why]; },
+    go(plan) { two = false; picks = [plan.entries[plan.me].key]; keep.set("racer", picks[0]); begin(ending?.kind === "gate", plan); return race; },
+    // A host who went quiet is often just sending the link in another app, so we knock until the room answers again.
+    out(why, racing, code) {
+      tag(""); H.room("", ""); if (racing) H.note(players[0], "Nawala ang host. Bots na ang kalaban!");
+      if (mode === "race") return; if (why === "lost") knock(code, focus, "Naputol ang koneksyon. "); else if (mode === "results") buttons(); else online(reasons[why]);
+    } });
+  // After an online race the host says what is next, once everyone is in.
+  function buttons() {
+    const guest = room.stage && !room.host, busy = !!room.stage && !race.over;
+    $("#again").textContent = guest ? "Hinihintay ang host…" : busy ? "May tumatakbo pa…" : "ISA PA!"; $("#again").disabled = !!guest || busy;
+    $("#change").textContent = guest ? "Umalis" : "Palit racer"; $("#change").disabled = !guest && busy;
+  }
+  async function share() {
+    const url = (location.protocol.startsWith("http") ? location.origin + location.pathname : "https://aindong.github.io/jumper/") + "#" + room.code, b = $("#share"), text = b.textContent;
+    try {
+      if (touch && navigator.share) return await navigator.share({ title:"Jumper", text:`Karera sa kable! Room ${room.code}`, url });
+      await navigator.clipboard.writeText(url); b.textContent = "Nakopya! I-paste sa chat"; setTimeout(() => { b.textContent = text; }, 2200);
+    } catch (e) { if (e.name !== "AbortError") $("#seats").textContent = url; }
+  }
 
   // Input. A press lasts at least one step, so quick taps are never lost.
   const solo = { ArrowLeft:[0, "left"], KeyA:[0, "left"], ArrowRight:[0, "right"], KeyD:[0, "right"], Space:[0, "hold"], KeyW:[0, "hold"], ArrowUp:[0, "hold"], ArrowDown:[0, "use"], KeyS:[0, "use"], KeyE:[0, "use"], ShiftLeft:[0, "use"], ShiftRight:[0, "use"], Enter:[0, "use"] };
@@ -57,11 +107,12 @@
       const key = !paused && (two ? pair : solo)[e.code];
       if (key) { e.preventDefault(); S.wake(); press(...key); }
     } else if (mode === "pick") {
-      const step = { ArrowLeft:-1, KeyA:-1, ArrowRight:1, KeyD:1 }[e.code], free = Stage.keys.filter(k => !picks.includes(k));
-      if (step) { focus = free[(free.indexOf(focus) + step + free.length) % free.length]; S.wake(); S.play.click(); ask(); }
+      const step = { ArrowLeft:-1, KeyA:-1, ArrowRight:1, KeyD:1 }[e.code], free = open();
+      if (step) aim(free[(free.indexOf(focus) + step + free.length) % free.length]);
       else if (e.code === "Escape") home();
       else if ((e.code === "Enter" || e.code === "Space") && !document.activeElement?.matches("button")) { e.preventDefault(); take(); }
     } else if (mode === "title" && (e.code === "Enter" || e.code === "Space") && !document.activeElement?.matches("button")) { e.preventDefault(); choose(1); }
+    else if (mode === "online" && e.code === "Escape") home();
     else if (mode === "results" && e.code === "Enter" && !document.activeElement?.matches("button")) again();
   });
   addEventListener("keyup", e => { const key = (two ? pair : solo)[e.code]; if (key && key[1] === "hold") controls[key[0]].hold = false; });
@@ -93,13 +144,23 @@
   addEventListener("pointerup", lift); addEventListener("pointercancel", lift);
   // detail 0: pressed from the keyboard or by a screen reader. Fingers are handled above.
   panes.addEventListener("click", e => { const b = e.target.closest(".item"); if (b) { b.blur(); if (!e.detail) press([...panes.children].indexOf(b.closest(".pane")), "use"); } });
-  addEventListener("contextmenu", e => e.preventDefault());
-  function pause(on) { if (mode !== "race" || ending) return; paused = on; S.hold(on); H.screen(on ? "paused" : "race"); if (on) { fingers.clear(); controls.forEach(c => { c.hold = false; c.cancel = true; }); $("#resume").focus({ preventScroll:true }); } }
-  addEventListener("blur", () => pause(true)); document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); S.hold(document.hidden || paused); });
-  function again() { S.wake(); begin(ending?.kind === "gate"); }
+  addEventListener("contextmenu", e => { if (!e.target.closest("input")) e.preventDefault(); }); // a code can be pasted
+  const release = () => { fingers.clear(); controls.forEach(c => { c.hold = false; c.cancel = true; }); };
+  // A race with friends waits for nobody. The same card opens, and everyone keeps running behind it.
+  function pause(on) {
+    if (mode !== "race" || ending) return;
+    paused = on; if (!room.stage) S.hold(on); $("#paused h2").textContent = room.stage ? "Tumatakbo pa sila!" : "Sandali lang";
+    H.screen(on ? "paused" : "race"); if (on) { release(); $("#resume").focus({ preventScroll:true }); }
+  }
+  const away = () => room.stage ? release() : pause(true);
+  addEventListener("blur", away); document.addEventListener("visibilitychange", () => { if (document.hidden) away(); S.hold(document.hidden || paused && !room.stage); });
+  function again() { S.wake(); if (!room.stage) begin(ending?.kind === "gate"); else if (room.host && race.over) room.go(R.rivals(2)); }
   const click = (id, f) => { $(id).onclick = () => { if (!paused) S.wake(); f(); document.activeElement?.blur(); }; };
-  click("#solo", () => choose(1)); click("#duo", () => choose(2)); click("#go", take); click("#back", home); click("#again", again); click("#change", () => choose(players.length));
+  click("#solo", () => choose(1)); click("#duo", () => choose(2)); click("#go", take); click("#back", home); click("#again", again); click("#change", () => !room.stage ? choose(players.length) : room.host ? room.lobby() : home());
   click("#pause", () => pause(true)); click("#resume", () => pause(false)); click("#restart", () => { paused = false; S.hold(false); begin(); }); click("#quit", () => { paused = false; S.hold(false); home(); });
+  click("#rooms", () => online()); click("#make", () => { online("Binubuksan ang room…"); room.open(Stage.keys.includes(keep.get("racer")) ? keep.get("racer") : "nanay"); }); click("#away", home); click("#share", share);
+  $("#enter").onsubmit = e => { e.preventDefault(); S.wake(); const code = JumperNet.clean($("#code").value.split("#").pop()); if (code.length === JumperNet.SIZE) knock(code); else $("#wait").textContent = "Apat na letra ang code."; };
+  if (touch) $("#share").textContent = "Ipadala";
   click("#mute", () => { S.mute(!S.isMuted()); $("#mute").setAttribute("aria-pressed", S.isMuted()); keep.set("mute", S.isMuted() ? 1 : ""); });
   if (keep.get("mute")) { S.mute(true); $("#mute").setAttribute("aria-pressed", "true"); }
   if (touch) $("#duo").textContent = "2 players, hati ang screen";
@@ -154,18 +215,20 @@
     } else if (two && t > 1 && once("h1")) { H.note(0, touch ? "Swipe at hold sa side mo" : "A D lipat, W tirador, S gamit"); H.note(1, touch ? "Swipe at hold sa side mo" : "← → lipat, ↑ tirador, ↓ gamit"); }
     if (Math.random() < .004) S.play.horn();
   }
-  function steps(dt) {
-    if (!calm && slow > 0 && !two) { slow -= dt; dt *= .32; }
-    debt = Math.min(debt + dt, .12);
+  function steps(dt, hidden) {
+    if (!calm && slow > 0 && !two && !room.stage) { slow -= dt; dt *= .32; }
+    debt = Math.min(debt + dt * room.rate, room.racing ? 2 : .12);
     let first = true;
     while (debt >= Sim.STEP) {
       debt -= Sim.STEP;
-      Sim.step(race, controls.map(c => first ? { hold:c.hold || c.fresh, hop:c.hop, use:c.use, cancel:c.cancel } : { hold:c.hold }));
+      const wants = {}; players.forEach((i, n) => { const c = controls[n]; wants[i] = first ? { hold:c.hold || c.fresh, hop:c.hop, use:c.use, cancel:c.cancel } : { hold:c.hold }; });
+      if (room.racing) room.step(wants[players[0]]); else Sim.step(race, wants);
       if (first) for (const c of controls) c.fresh = c.hop = c.use = c.cancel = 0;
       first = false;
-      if (race.events.length) { scene.react(race.events); announce(race.events); race.events.length = 0; }
+      if (race.events.length) { if (!hidden) { scene.react(race.events); announce(race.events); } race.events.length = 0; }
     }
-    return dt;
+    room.flush();
+    return Math.min(.1, dt);
   }
   function finale(dt) {
     const e = ending, me = race.racers[e.i], { w, h } = full(), before = e.age;
@@ -186,28 +249,38 @@
     return since < 3.1 ? Stage.gate(me, JumperScene.clamp((since - 1.5) * 5), dt, w, h) : Stage.mourn(me, scene, dt, w, h, clock);
   }
   function results() {
-    mode = "results"; H.results(race, players); H.screen("results"); $("#again").focus({ preventScroll:true });
-    if (two) return;
+    mode = "results"; paused = false; H.results(race, players, !!room.stage); buttons(); H.screen("results"); $("#again").focus({ preventScroll:true });
+    if (two || room.stage) return;
     const n = race.racers[0].place;
     level = Math.max(-1, Math.min(6, level + (n === 1 ? 1 : n === 4 ? -1 : 0))); keep.set("level", level);
   }
 
+  // A hidden page gets no frames. Friends still need this one, so a worker keeps its race going.
+  let ticker = null;
+  document.addEventListener("visibilitychange", () => {
+    ticker?.terminate(); ticker = null;
+    if (document.hidden && room.racing) { ticker = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 40)"]))); ticker.onmessage = () => { const now = performance.now(); if (room.racing) { room.news(); steps(Math.min(2, (now - last) / 1000), true); last = now; } }; }
+  });
   function frame(now) {
     requestAnimationFrame(frame);
-    let dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
-    if (paused || !race) return;
+    let dt = Math.min(room.racing ? 2 : .1, Math.max(0, (now - last) / 1000)); last = now;
+    if (paused && !room.stage || !race) return;
     // Screens tick at 60 or 120. Rounding away the jitter keeps the run smooth.
     for (const tick of [1 / 120, 1 / 60, 1 / 30]) if (Math.abs(dt - tick) < tick * .14) dt = tick;
-    pace(dt);
+    pace(Math.min(.1, dt));
     clock += dt; beat += dt * tempo / 60;
     const { w, h } = full();
-    if (mode === "title" || mode === "pick") {
+    if (mode === "title" || mode === "pick" || mode === "online") {
       const t = Stage.lineup(race, mode === "pick" ? focus : null, clock, dt, w, h);
       scene.animate(dt, clock, Stage.HOME); scene.draw([{ i:0, x:0, y:0, w, h }], clock, dt, beat, party, t);
       return;
     }
-    const step = steps(dt);
+    const late = room.news(); if (late.length) { scene.react(late); announce(late); }
+    const step = steps(dt); dt = Math.min(.1, dt);
     if (mode === "race" && !ending) hints();
+    room.show(dt, () => paint(step, dt, w, h));
+  }
+  function paint(step, dt, w, h) {
     scene.animate(step, clock, Stage.HOME);
     if (!ending) {
       const here = players.map(i => race.racers[i]), left = here.find(r => r.finish === null);
@@ -216,7 +289,7 @@
       if (ending) $("#pause").hidden = true;
     }
     if (mode === "race") H.update(race, T.LENGTH);
-    else if (race.over && !ending.told) { ending.told = true; H.results(race, players); }
+    else if (race.over && !ending.told) { ending.told = true; H.results(race, players, !!room.stage); if (mode === "results") buttons(); }
     const special = ending && finale(dt);
     if (special) scene.draw([{ i:ending.i, x:0, y:0, w, h }], clock, dt, beat, party, special);
     else scene.draw(players.map(i => ({ i, x:two ? i * w / 2 : 0, y:0, w:two ? w / 2 : w, h, id:photos[i] })), clock, dt, beat, party);
@@ -234,7 +307,10 @@
     if (q > .5) scene.setQuality(Math.max(.5, q - .14)); else { settled = true; scene.setQuality(sharp); }
   }
   // For the browser test and for anyone curious in the console.
-  window.Jumper = { get race() { return race; }, get mode() { return mode; }, get ending() { return ending; }, controls, scene, home };
-  home();
+  window.Jumper = { get race() { return race; }, get mode() { return mode; }, get ending() { return ending; }, controls, scene, home, room };
+  const link = location.hash; home();
+  // Someone sent us here: a link with a room in it goes straight in.
+  const invited = hash => { const code = JumperNet.clean(hash); if (code.length === JumperNet.SIZE) knock(code); };
+  addEventListener("hashchange", () => invited(location.hash)); addEventListener("pagehide", () => room.leave()); invited(link);
   requestAnimationFrame(t => { last = t; frame(t); });
 })();

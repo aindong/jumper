@@ -14,13 +14,13 @@ const JumperHud = ((R) => {
     const root = $("#panes");
     root.replaceChildren(); panes = [];
     root.classList.toggle("two", players.length > 1);
-    for (const i of players) {
+    for (const [n, i] of players.entries()) {
       const r = race.racers[i], el = make("section", "pane");
       el.innerHTML = `<div class="who"><div class="photo"></div><b>${players.length > 1 ? "P" + (i + 1) + " " : ""}${R.racers[r.key].name}</b></div>
         <div class="place" aria-live="off"></div>
         <div class="purse">${coin}<b>0</b><small></small></div>
         <div class="route"><time>4:50</time><div class="line"></div></div>
-        <button class="item" type="button" aria-label="Use item"><span class="slot"></span><b></b><kbd>${hints[i] || ""}</kbd></button>
+        <button class="item" type="button" aria-label="Use item"><span class="slot"></span><b></b><kbd>${hints[n] || ""}</kbd></button>
         <div class="pull"><i></i><em></em><b>BITAW!</b></div>
         <div class="shout" aria-live="polite"></div><div class="small"></div>
         <div class="tarp"><div class="cloth"><img alt=""><b></b><span></span></div></div><div class="flash"></div>`;
@@ -79,13 +79,16 @@ const JumperHud = ((R) => {
       return b;
     }));
   }
-  function mark(focus, taken) {
+  // taken: what the others have picked, by player number from 0. me: the word for the card in focus, if it is already yours.
+  function mark(focus, taken, me = "") {
     for (const b of document.querySelectorAll(".card")) {
       const who = Object.entries(taken).find(([, key]) => key === b.dataset.key);
-      b.classList.toggle("focus", b.dataset.key === focus); b.disabled = !!who; $("em", b).textContent = who ? "P" + (+who[0] + 1) : "";
+      b.classList.toggle("focus", b.dataset.key === focus); b.disabled = !!who; $("em", b).textContent = who ? "P" + (+who[0] + 1) : b.dataset.key === focus ? me : "";
     }
   }
-  function results(race, players) {
+  // The strip that says which room this is and who is in it. Nothing: not in a room.
+  function room(code, text) { document.body.classList.toggle("online", !!code); $("#room").hidden = !code; $("#tag").textContent = code; $("#seats").textContent = text; }
+  function results(race, players, online) {
     const order = [...race.racers].sort((a, b) => a.place - b.place), me = race.racers[players[0]], solo = players.length === 1;
     const n = me.place, lost = me.finish === null, title = $("#verdict");
     title.textContent = !solo ? R.racers[order[0].key].name + " ang panalo!" : n === 1 ? "BAYAD NA!" : lost ? "NAPUTULAN KA!" : "UMABOT PA!";
@@ -94,7 +97,7 @@ const JumperHud = ((R) => {
     $("#moral").textContent = lost && solo ? "Sarado na ang bayaran. Kandila muna tayo." : me.key === "cong" && solo ? `Kinaltas mo sa kanila: ${R.peso(cut)}. Para daw sa proyekto.`
       : mine && solo ? `Kaltas ni Cong sa barya mo: ${R.peso(mine)}. Para daw sa proyekto.` : `Kaltas ni Cong sa lahat: ${R.peso(cut)}. Para daw sa proyekto.`;
     $("#table").replaceChildren(...order.map(r => make("li", (players.includes(r.i) ? "me " : "") + (r.finish === null && race.over ? "cut" : ""),
-      `<i>${r.place}</i><img src="${art.faces[r.key]}" alt=""><b>${R.racers[r.key].name}${!solo && players.includes(r.i) ? " (P" + (r.i + 1) + ")" : ""}</b><span>${r.finish !== null ? r.finish.toFixed(1) + " s" : race.over ? "PUTOL" : "…"}</span><em>${R.peso(r.coins)}</em>`)));
+      `<i>${r.place}</i><img src="${art.faces[r.key]}" alt=""><b>${R.racers[r.key].name}${online ? r.i === me.i ? " <small>(ikaw)</small>" : r.human ? "" : " <small>(bot)</small>" : !solo && players.includes(r.i) ? " (P" + (r.i + 1) + ")" : ""}</b><span>${r.finish !== null ? r.finish.toFixed(1) + " s" : race.over ? "PUTOL" : "…"}</span><em>${R.peso(r.coins)}</em>`)));
   }
-  return { $, build, update, shout, note, flash, tax, speak, screen, cards, mark, results, use(a) { art = a; }, items };
+  return { $, build, update, shout, note, flash, tax, speak, screen, cards, mark, room, results, use(a) { art = a; }, items };
 })(JumperRules);

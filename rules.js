@@ -27,8 +27,9 @@ const JumperRules = (() => {
   const chain = ["", "AYOS!", "LUPET!", "GRABE!", "HALIMAW!", "FIESTA!"];
 
   function random(seed) {
-    let n = seed >>> 0;
-    return () => { n = (Math.imul(n, 1664525) + 1013904223) >>> 0; return n / 4294967296; };
+    const next = () => { next.n = (Math.imul(next.n, 1664525) + 1013904223) >>> 0; return next.n / 4294967296; };
+    next.n = seed >>> 0;
+    return next;
   }
   function roll(place, total, rnd) {
     // A race of two still uses the whole table, from first to last.

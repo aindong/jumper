@@ -9,7 +9,7 @@ import re
 
 ROOT = Path(__file__).resolve().parent
 MIME = {".woff2": "font/woff2", ".mp3": "audio/mpeg"}
-LICENSES = ["fonts/shrikhand-LICENSE.txt", "fonts/barlow-semi-condensed-LICENSE.txt"]
+LICENSES = ["fonts/shrikhand-LICENSE.txt", "fonts/barlow-semi-condensed-LICENSE.txt", "peerjs-LICENSE.txt"]
 
 
 def uri(name):
@@ -30,7 +30,7 @@ def package(out):
     tag = re.compile(r'<script defer src="([^"]+)"></script>\n')
     code = "".join(f"<script>\n{read(name)}</script>\n" for name in tag.findall(html))
     notes = escape("\n\n".join(read(name) for name in LICENSES))
-    html = tag.sub("", html).replace("</body>", f'<template id="font-licenses">{notes}</template>\n{code}</body>')
+    html = tag.sub("", html).replace("</body>", f'<template id="licenses">{notes}</template>\n{code}</body>')
     out.mkdir(parents=True, exist_ok=True)
     file = out / "Jumper.html"
     file.write_text(html, encoding="utf-8")
