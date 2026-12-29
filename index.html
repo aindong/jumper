@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2b1a1e">
+<meta name="description" content="Race your neighbours across the tangled wires of Barangay Sala-Salabat before the payment office shuts at five. Last place gets cut off.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Jumper: karera sa kable">
+<meta property="og:description" content="Due date ng kuryente, trapik sa baba. Takbo sa kable! Kung sino ang huli, putol.">
+<meta property="og:url" content="https://aindong.github.io/jumper/">
+<meta property="og:image" content="https://aindong.github.io/jumper/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>Jumper</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="shapes.js"></script>
+<script defer src="mesh.js"></script>
+<script defer src="rules.js"></script>
+<script defer src="track.js"></script>
+<script defer src="bots.js"></script>
+<script defer src="sim.js"></script>
+<script defer src="gl.js"></script>
+<script defer src="racers.js"></script>
+<script defer src="moves.js"></script>
+<script defer src="props.js"></script>
+<script defer src="street.js"></script>
+<script defer src="wires.js"></script>
+<script defer src="fx.js"></script>
+<script defer src="scene.js"></script>
+<script defer src="stage.js"></script>
+<script defer src="sound.js"></script>
+<script defer src="hud.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body data-screen="loading">
+<canvas id="view" aria-label="Isang karera sa mga kable ng kuryente"></canvas>
+<div id="panes"></div>
+
+<main id="loading" class="screen">
+  <h1 class="logo">JUMPER</h1>
+  <p class="status">Kinakabit ang mga kable&hellip;</p>
+  <div class="bar"><i></i></div>
+</main>
+
+<main id="title" class="screen" hidden>
+  <h1 class="logo">JUMPER</h1>
+  <p class="tag">Karera sa kable. Kung sino ang huli, <b>putol!</b></p>
+  <div class="buttons">
+    <button type="button" class="big" id="solo">TAKBO!</button>
+    <button type="button" id="duo">2 players, isang keyboard</button>
+  </div>
+</main>
+
+<main id="pick" class="screen" hidden>
+  <h2 id="ask">Sino ka?</h2>
+  <div id="cards"></div>
+  <div class="buttons"><button type="button" class="big" id="go">TAKBO!</button><button type="button" id="back">Balik</button></div>
+</main>
+
+<main id="results" class="screen" hidden>
+  <div class="sheet">
+    <h2 id="verdict"></h2>
+    <ol id="table"></ol>
+    <p id="moral"></p>
+    <div class="buttons"><button type="button" class="big" id="again">ISA PA!</button><button type="button" id="change">Palit racer</button></div>
+  </div>
+</main>
+
+<main id="paused" class="screen" hidden>
+  <div class="sheet">
+    <h2>Sandali lang</h2>
+    <div class="buttons column"><button type="button" class="big" id="resume">Tuloy</button><button type="button" id="restart">Ulitin</button><button type="button" id="quit">Umuwi na</button></div>
+  </div>
+</main>
+
+<main id="broken" class="screen" hidden>
+  <h1 class="logo">JUMPER</h1>
+  <p class="tag">Kailangan ng larong ito ang WebGL 2. Subukan sa bagong Chrome, Edge, Firefox o Safari.</p>
+</main>
+
+<aside id="bill" aria-hidden="true">
+  <p class="from">KISLAP ELECTRIC</p><p class="stamp">HULING ABISO</p>
+  <dl><dt>Kuryente mo</dt><dd>₱1,204.10</dd><dt>Kuryenteng nawala sa jumper</dt><dd>₱986.40</dd><dt>Charge sa pag-charge</dt><dd>₱2,679.65</dd></dl>
+  <p class="total"><span>Bayaran bago mag-5:00 PM</span><b>₱4,870.15</b></p>
+  <p class="threat">Ang huling dumating, puputulan.</p>
+</aside>
+<div id="speaker" role="status"><i></i><span></span></div>
+<nav id="tools"><button type="button" id="mute" aria-pressed="false" aria-label="Sound"></button><button type="button" id="pause" aria-label="Pause"></button></nav>
+<script id="voices" type="application/json">{"takbo":"audio/takbo.mp3","ayos":"audio/ayos.mp3","lupet":"audio/lupet.mp3","grabe":"audio/grabe.mp3","halimaw":"audio/halimaw.mp3","fiesta":"audio/fiesta.mp3","talsik":"audio/talsik.mp3","kuryente":"audio/kuryente.mp3","nasalo":"audio/nasalo.mp3","brownout":"audio/brownout.mp3","huli":"audio/huli.mp3","bayad":"audio/bayad.mp3","umabot":"audio/umabot.mp3","sarado":"audio/sarado.mp3","putol":"audio/putol.mp3"}</script>
+</body>
+</html>
